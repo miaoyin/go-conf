@@ -1,11 +1,7 @@
 package conf
 
+import "context"
+
 type Renderer interface {
-    GetString(key string) string
-}
-
-type WrapRenderFunc func(key string) string
-
-func (f WrapRenderFunc) GetString(key string) string {
-    return f(key)
+	Render(ctx context.Context, raw []byte, vars map[string]string) ([]byte, error)
 }
