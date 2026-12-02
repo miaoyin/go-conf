@@ -1,8 +1,7 @@
 package conf
 
 import (
-    "context"
-    "os"
+	"context"
 )
 
 //Source 数据源
@@ -11,14 +10,30 @@ type Source interface {
     Read(ctx context.Context) ([]byte, error)
 }
 
-type FileSource struct {
-    Path string
+//---------------------------------------
+//  是否支持监控
+//---------------------------------------
+
+type ResourceKind string
+
+const (
+	ResourceKindFile   ResourceKind = "file"
+	ResourceKindEtcd   ResourceKind = "etcd"
+)
+
+type WatchResource struct {
+	Kind ResourceKind
+	ID   string // file=path，etcd=/conf/app
 }
 
-func NewFileSource(path string) Source {
-    return &FileSource{}
+//SourceWatchable 表示支持Watch
+// 仅仅返回资源信息, 不做任何事情, 适合文件Watch
+type SourceWatchable interface {
+	WatchResource() WatchResource
 }
 
-func (f *FileSource) Read(ctx context.Context) ([]byte, error) {
-    return os.ReadFile(f.Path)
+//WatchSubscriber 订阅接口
+// 订阅etcd
+type WatchSubscriber interface {
+	Subscribe(ctx context.Context, onChange func()) (unsubscribe func(), err error)
 }

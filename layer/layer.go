@@ -1,30 +1,17 @@
 package layer
 
 import (
+	"path/filepath"
+
 	"github.com/miaoyin/go-conf"
 	"github.com/miaoyin/go-conf/encoding"
+	"github.com/miaoyin/go-conf/source"
 )
 
-func NewYamlLayer(name string, src conf.Source) *conf.Layer {
+func NewFileLayer(name, path string) *conf.Layer {
 	return &conf.Layer{
-		Name:        name,
-		Source:      src,
-		Unmarshaler: encoding.NewYamlUnmarshaler(),
-	}
-}
-
-func NewJsonLayer(name string, src conf.Source) *conf.Layer {
-	return &conf.Layer{
-		Name:     name,
-		Source:   src,
-		Unmarshaler:  encoding.NewJsonUnmarshaler(),
-	}
-}
-
-func NewTomlLayer(name string, src conf.Source) *conf.Layer {
-	return &conf.Layer{
-		Name:     name,
-		Source:   src,
-		Unmarshaler:  encoding.NewTomlUnmarshaler(),
+		Name: name,
+		Source: source.NewFileSource(path),
+		Unmarshaler: encoding.NewUnmarshaler(filepath.Ext(path)),
 	}
 }

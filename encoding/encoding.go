@@ -1,22 +1,21 @@
 package encoding
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/miaoyin/go-conf"
 )
 
-func NewUnmarshaler(ext string) (conf.Unmarshaler, error){
+func NewUnmarshaler(ext string) conf.Unmarshaler{
 	ext = strings.TrimLeft(ext, ".")
 	switch ext {
 	case ".yaml", ".yml":
-		return NewYamlUnmarshaler(), nil
+		return NewYamlUnmarshaler()
 	case "json":
-		return NewJsonUnmarshaler(), nil
+		return NewJsonUnmarshaler()
 	case "toml":
-		return NewTomlUnmarshaler(), nil
+		return NewTomlUnmarshaler()
 	default:
-		return nil, fmt.Errorf("unknown extension: %s", ext)
+		return NewUnknownUnmarshaler()
 	}
 }

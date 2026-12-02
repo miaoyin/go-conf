@@ -2,13 +2,17 @@ package encoding
 
 import (
 	"encoding/json"
+
+	"github.com/miaoyin/go-conf"
 )
 
 type JsonUnmarshaler struct{}
 
+var DefaultJsonUnmarshaler conf.Unmarshaler = NewJsonUnmarshaler()
+
 func NewJsonUnmarshaler() *JsonUnmarshaler { return &JsonUnmarshaler{} }
 
-func (j *JsonUnmarshaler) Unmarshal(raw []byte, out *map[string]any) error {
+func (j *JsonUnmarshaler) Unmarshal(raw []byte, out any) error {
 	return json.Unmarshal(raw, out)
 }
 

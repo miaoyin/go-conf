@@ -3,79 +3,74 @@ package conf
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 )
 
-// ConfigReader 读接口, 使用者
-type ConfigReader interface {
-    IsSet(key string) bool
-    GetString(key string, def ...string) string
-    GetInt(key string, def ...int) int
-    GetBool(key string, def ...bool) bool
-    GetFloat64(key string, def ...float64) float64
-    AllSettings() map[string]any
-    Unmarshal(key string, raw any) error
-}
-
-//----------------------------------------
-//  热更新
-//----------------------------------------
-
-//Snapshot 配置更新快照
-type Snapshot struct {
-    Version      uint64
-    TS           time.Time
-    Reader       ConfigReader
-}
-
-//Refreshable 可刷新组件
-//配置更新
-type Refreshable interface {
-    Refresh(snap *Snapshot) error
-}
-
-
 type Option func(c *Conf)
 
-func WithLayer(l *Layer) Option {
+//WithLayerProvider layer提供者
+func WithLayerProvider(layerProvider LayerProvider) Option {
 	return func(c *Conf) {
-		c.layers = append(c.layers, l)
+		c.layerProvider = layerProvider
 	}
 }
 
+//WithWatcher 监控
 func WithWatcher(w Watcher) Option {
 	return func(c *Conf) {
 		c.watcher = w
 	}
 }
 
+//WithRenderer 渲染器
+func WithRenderer(rd Renderer) Option {
+	return func(c *Conf) {
+		c.renderer = rd
+	}
+}
+
+//WithWatchDebounceDelay 防抖
+func WithWatchDebounceDelay(delay time.Duration) Option {
+	return func(c *Conf) {
+		c.watchDebounceDelay = delay
+	}
+}
+
 type Conf struct {
 	merger  Merger
-	renderer Renderer
 	loader   Loader
 	//可追加
-	layers   []*Layer
+	layerProvider LayerProvider
 
 	//可选
 	watcher  Watcher
+	renderer Renderer
+	watchDebounceDelay time.Duration
+
+	//缓存
+	data atomic.Value
 }
 
-func New(merger Merger, renderer Renderer, opts ...Option) *Conf {
+func New(merger Merger, opts ...Option) *Conf {
 	c := &Conf{
 		merger: merger,
-		renderer: renderer,
+		watchDebounceDelay: time.Second*2,
 	}
 	for _, o := range opts {
 		o(c)
 	}
-
-	// 构造内部loader
-	c.loader = NewLoader(c.renderer, c.merger)
+	c.loader = NewLoader(c.merger, c.renderer)
 	return c
 }
 
-func (c *Conf) Load(ctx context.Context, vars map[string]string) (map[string]any, error) {
-	return c.loader.Load(ctx, vars, c.layers)
+func (c *Conf) Load(ctx context.Context, vars map[string]any) (map[string]any, error) {
+	out, err := c.loader.Load(ctx, vars, c.layerProvider)
+	if err != nil {
+		return nil, err
+	}
+	c.data.Store(out)
+	return out, nil
 }
 
 func (c *Conf) Watch(ctx context.Context, vars map[string]any, onChange func(data map[string]any)) error {
@@ -83,13 +78,28 @@ func (c *Conf) Watch(ctx context.Context, vars map[string]any, onChange func(dat
 		return fmt.Errorf("watcher not set")
 	}
 
-	//return c.watcher.Start(ctx, func() {
-	//	newData, err := c.Load(ctx, vars)
-	//	if err != nil {
-	//		// 这里可以日志告警，旧配置保留，不替换
-	//		return
-	//	}
-	//	onChange(newData)
-	//})
-	return nil
+	//避免连续多个事件
+	var timer *time.Timer
+	return c.watcher.Start(ctx, func() {
+		if timer != nil {
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		}
+		timer = time.AfterFunc(c.watchDebounceDelay, func() {
+			newData, err := c.Load(ctx, vars)
+			if err != nil {
+				return
+			}
+			onChange(newData)
+		})
+	})
+}
+
+func (c *Conf) Snapshot() map[string]any {
+	m, _ := c.data.Load().(map[string]any)
+	return m
 }

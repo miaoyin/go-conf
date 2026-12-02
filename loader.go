@@ -6,7 +6,7 @@ import (
 )
 
 type Loader interface {
-	Load(ctx context.Context, vars map[string]string, layers []*Layer) (map[string]any, error)
+	Load(ctx context.Context, vars map[string]any, layerProvider LayerProvider) (map[string]any, error)
 }
 
 //------------------------------------------
@@ -14,20 +14,25 @@ type Loader interface {
 //------------------------------------------
 
 type defaultLoader struct {
-	renderer  Renderer
 	merger    Merger
+	//可选
+	renderer  Renderer
 }
 
-func NewLoader(rd Renderer, mg Merger) Loader {
+func NewLoader(mg Merger, rd Renderer) Loader {
 	return &defaultLoader{
 		renderer: rd,
 		merger: mg,
 	}
 }
 
-func (l *defaultLoader) Load(ctx context.Context, vars map[string]string, layers []*Layer) (map[string]any, error) {
+func (l *defaultLoader) Load(ctx context.Context, vars map[string]any, layerProvider LayerProvider) (map[string]any, error) {
 	var result map[string]any
-	for _, layer := range layers {
+	for _, layer := range layerProvider.Layers() {
+		//校验
+		if err := layer.Validate(); err!=nil{
+			return nil, err
+		}
 		//1. 读取
 		raw, err := layer.Source.Read(ctx)
 		if err != nil {
@@ -44,7 +49,7 @@ func (l *defaultLoader) Load(ctx context.Context, vars map[string]string, layers
 		//3. 解码
 		var data map[string]any
 		if err = layer.Unmarshaler.Unmarshal(raw, &data); err != nil {
-			return nil, fmt.Errorf("layer[%s] decode failed: %w", layer.Name, err)
+			return nil, fmt.Errorf("layer %s unmarshal failed: %w", layer.Name, err)
 		}
 
 		//4.合并
