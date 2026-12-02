@@ -1,0 +1,70 @@
+package watcher
+
+import (
+    "context"
+    "os"
+    "path/filepath"
+
+    "github.com/fsnotify/fsnotify"
+    "github.com/miaoyin/go-conf"
+)
+
+type fileWatcher struct{
+    fsw *fsnotify.Watcher
+}
+
+func NewFileWatcher(fsw *fsnotify.Watcher) conf.Watcher {
+    return &fileWatcher{fsw: fsw}
+}
+
+func (w *fileWatcher) WatchOne(ctx context.Context, layerName, filePath string) <-chan conf.ResourceEvent {
+    ch := make(chan conf.ResourceEvent, 1)
+    go func() {
+        defer close(ch)
+        abs, err := filepath.Abs(filePath)
+        if err != nil {
+            ch <- conf.ResourceEvent{SourceLayer: layerName, ResourceID: filePath, Error: err}
+            return
+        }
+
+        dir := filepath.Dir(abs)
+        name := filepath.Base(abs)
+        //监控目录
+        if err = w.fsw.Add(dir); err != nil {
+            ch <- conf.ResourceEvent{SourceLayer: layerName, ResourceID: filePath, Error: err}
+            return
+        }
+
+        for{
+            select {
+            case <-ctx.Done():
+                return
+            case ev, ok := <-w.fsw.Events:
+                if !ok {
+                    return
+                }
+                if filepath.Base(ev.Name) != name {
+                    continue
+                }
+                //写入,新建,改名
+                if ev.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Rename) == 0 {
+                    continue
+                }
+                data, readErr := os.ReadFile(abs)
+                ch <- conf.ResourceEvent{
+                    SourceLayer: layerName,
+                    ResourceID:  filePath,
+                    Data:        data,
+                    Error:       readErr,
+                }
+            case fswErr, ok := <-w.fsw.Errors:
+                if !ok {
+                    return
+                }
+                ch <- conf.ResourceEvent{SourceLayer: layerName, ResourceID: filePath, Error: fswErr}
+                return
+            }
+        }
+    }()
+    return ch
+}
