@@ -5,13 +5,15 @@ import "time"
 // ConfigReader 读接口, 使用者
 type ConfigReader interface {
 	IsSet(key string) bool
-	GetString(key string, def ...string) string
-	GetInt(key string, def ...int) int
-	GetBool(key string, def ...bool) bool
-	GetFloat64(key string, def ...float64) float64
+	GetString(key string) string
+	GetInt(key string) int
+	GetBool(key string) bool
+	GetFloat64(key string) float64
 	AllSettings() map[string]any
 	Unmarshal(key string, raw any) error
 }
+
+type ReaderFactory func(m map[string]any) ConfigReader
 
 
 //----------------------------------------
