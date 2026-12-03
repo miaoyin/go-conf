@@ -90,7 +90,7 @@ func (mr *MapReader) AllSettings() map[string]any {
 	return maps.Copy(mr.data)
 }
 
-func (mr *MapReader) Unmarshal(key string, raw any) error {
+func (mr *MapReader) Unmarshal(key string, v any) error {
 	var sub any
 	if key == "" {
 		sub = mr.data
@@ -104,7 +104,7 @@ func (mr *MapReader) Unmarshal(key string, raw any) error {
 	if err != nil {
 		return fmt.Errorf("marshal sub config: %w", err)
 	}
-	if err := json.Unmarshal(b, raw); err != nil {
+	if err = json.Unmarshal(b, v); err != nil {
 		return fmt.Errorf("unmarshal to target: %w", err)
 	}
 	return nil

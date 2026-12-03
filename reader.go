@@ -10,7 +10,7 @@ type ConfigReader interface {
 	GetBool(key string) bool
 	GetFloat64(key string) float64
 	AllSettings() map[string]any
-	Unmarshal(key string, raw any) error
+	Unmarshal(key string, v any) error
 }
 
 type ReaderFactory func(m map[string]any) ConfigReader
