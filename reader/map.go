@@ -70,20 +70,12 @@ func (mr *MapReader) GetBool(key string) bool {
 	return b
 }
 
-func (mr *MapReader) GetFloat64(key string) float64 {
+func (mr *MapReader) GetAny(key string) any {
 	v := mr.getVal(key)
 	if v==nil{
 		return 0
 	}
-	switch tv := v.(type) {
-	case float64:
-		return tv
-	case int:
-		return float64(tv)
-	case int64:
-		return float64(tv)
-	}
-	return 0
+	return v
 }
 
 func (mr *MapReader) AllSettings() map[string]any {

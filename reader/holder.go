@@ -64,12 +64,12 @@ func (h *Holder) GetBool(key string) bool {
     return snap.GetBool(key)
 }
 
-func (h *Holder) GetFloat64(key string) float64 {
+func (h *Holder) GetAny(key string) any {
     snap := h.Snap()
     if snap == nil {
         return 0
     }
-    return snap.GetFloat64(key)
+    return snap.GetAny(key)
 }
 
 func (h *Holder) AllSettings() map[string]any {

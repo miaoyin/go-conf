@@ -8,7 +8,7 @@ type ConfigReader interface {
 	GetString(key string) string
 	GetInt(key string) int
 	GetBool(key string) bool
-	GetFloat64(key string) float64
+	GetAny(key string) interface{}
 	AllSettings() map[string]any
 	Unmarshal(key string, v any) error
 }
