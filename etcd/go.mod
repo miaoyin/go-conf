@@ -3,7 +3,7 @@ module github.com/miaoyin/go-conf/etcd
 go 1.20
 
 require (
-	github.com/miaoyin/go-conf v0.0.1
+	github.com/miaoyin/go-conf v0.0.3
 	github.com/stretchr/testify v1.9.0
 	go.etcd.io/etcd/client/v3 v3.5.12
 )
