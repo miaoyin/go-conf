@@ -8,6 +8,7 @@
 * 支持不同合并策略, 自定义(Merger)
 * 支持配置监控, 本地文件,etcd,自定义(Watcher)
 * 提供常用Reader接口, 包括MapReader实现
+* configdoc支持配置文件生成
 
 
 引用
