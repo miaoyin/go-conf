@@ -93,12 +93,19 @@ func collect(v reflect.Value, prefix []string, out *[]Row) {
 		if !f.IsExported() {
 			continue
 		}
+		fv := v.Field(i)
+
+		if f.Anonymous && isNestedStruct(f.Type) {
+			// 匿名结构体直接展开，不带上字段名
+			collect(fv, prefix, out)
+			continue
+		}
+
 		name := fieldNameBy(f, markdownTags)
 		if name == "" {
 			continue
 		}
 		path := append(append([]string{}, prefix...), name)
-		fv := v.Field(i)
 
 		if isNestedStruct(f.Type) {
 			collect(fv, path, out)

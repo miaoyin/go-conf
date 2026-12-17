@@ -109,6 +109,32 @@ func TestRenderSample_map(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal([]byte(y), &yv))
 }
 
+func TestDoc_embeddedStruct(t *testing.T) {
+	type Base struct {
+		Host string `cfg:"host" toml:"host" yaml:"host" desc:"主机"`
+	}
+	type Config struct {
+		Base
+		Port int `cfg:"port" toml:"port" yaml:"port" desc:"端口"`
+	}
+	val := Config{Base: Base{Host: "localhost"}, Port: 8080}
+
+	md := RenderMarkdown([]Section{{Name: "app", Proto: val}}, "测试服务")
+	assert.Contains(t, md, "`app.host`")
+	assert.NotContains(t, md, "app.base")
+
+	sample := map[string]any{"app": val}
+	y, err := RenderYAML(sample, "测试服务")
+	require.NoError(t, err)
+	assert.Contains(t, y, `host: "localhost"`)
+	assert.NotContains(t, y, "base:")
+
+	tl, err := RenderTOML(sample, "测试服务")
+	require.NoError(t, err)
+	assert.Contains(t, tl, "host = 'localhost'")
+	assert.NotContains(t, tl, "[app.base]")
+}
+
 func TestDoc_nilPointerField(t *testing.T) {
 	type Sub struct {
 		Name string `cfg:"name" desc:"名称"`

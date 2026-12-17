@@ -53,20 +53,7 @@ func yamlNode(v reflect.Value) *yaml.Node {
 	switch v.Kind() {
 	case reflect.Struct:
 		n := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-		t := v.Type()
-		for i := 0; i < t.NumField(); i++ {
-			f := t.Field(i)
-			if !f.IsExported() {
-				continue
-			}
-			name := fieldNameBy(f, yamlTags)
-			if name == "" {
-				continue
-			}
-			key := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: name}
-			key.HeadComment = fieldCommentWith(f, fieldDescBy(f, yamlTags))
-			n.Content = append(n.Content, key, yamlNode(v.Field(i)))
-		}
+		yamlStructNode(v, n)
 		return n
 	case reflect.String:
 		return yamlString(v.String())
@@ -106,6 +93,37 @@ func yamlNode(v reflect.Value) *yaml.Node {
 		return yamlString(fmt.Sprint(v.Interface()))
 	}
 	return yamlNull()
+}
+
+// yamlStructNode 把结构体字段追加到 mapping 节点，匿名结构体直接展开
+func yamlStructNode(v reflect.Value, n *yaml.Node) {
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		fv := v.Field(i)
+		if f.Anonymous && isNestedStruct(f.Type) {
+			child := indirect(fv)
+			if !child.IsValid() {
+				base := f.Type
+				for base.Kind() == reflect.Pointer {
+					base = base.Elem()
+				}
+				child = reflect.New(base).Elem()
+			}
+			yamlStructNode(child, n)
+			continue
+		}
+		name := fieldNameBy(f, yamlTags)
+		if name == "" {
+			continue
+		}
+		key := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: name}
+		key.HeadComment = fieldCommentWith(f, fieldDescBy(f, yamlTags))
+		n.Content = append(n.Content, key, yamlNode(fv))
+	}
 }
 
 func yamlString(s string) *yaml.Node {
